@@ -9,7 +9,7 @@ void *vmalloc(size_t size) {
         return NULL;
     }
 
-    size_t needed = size + sizeof(Header) + sizeof(Header);
+    size_t needed = size + sizeof(Header);
     needed = ROUND_UP(needed, BLKALIGN);
 
     Header *best_block = NULL;
