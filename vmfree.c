@@ -17,24 +17,23 @@ void vmfree(void *ptr)
         return;
     }
 
-    Header *h = (Header *)((char *)ptr - sizeof(Header));
+    Header *header = (Header *)((char *)ptr - sizeof(Header));
 
-    if ((h->size_status & VM_BUSY) == 0) {
+    if ((header->size_status & VM_BUSY) == 0)
         return;
-    }
 
-    Header *start = h;
-    size_t start_prevbusy = h->size_status & VM_PREVBUSY;
-    size_t total = BLKSZ(h);
+    Header *start = header;
+    size_t start_prevbusy = header->size_status & VM_PREVBUSY;
+    size_t total = BLKSZ(header);
 
-    if ((h->size_status & VM_PREVBUSY) == 0) {
-        Footer *prev_footer = (Footer *)((char *)h - sizeof(Footer));
-        size_t prev_sz = prev_footer->size;
-        Header *prev_h = (Header *)((char *)h - prev_sz);
+    if ((header->size_status & VM_PREVBUSY) == 0) {
+        Footer *prev_footer = (Footer *)((char *)header - sizeof(Footer));
+        size_t prev_size = prev_footer->size;
+        Header *prev_header = (Header *)((char *)header - prev_size);
 
-        start = prev_h;
-        start_prevbusy = prev_h->size_status & VM_PREVBUSY;
-        total += prev_sz;
+        start = prev_header;
+        start_prevbusy = prev_header->size_status & VM_PREVBUSY;
+        total += prev_size;
     }
 
     Header *next = (Header *)((char *)start + total);
