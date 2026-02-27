@@ -1,6 +1,9 @@
 #include "vm.h"
 #include "vmlib.h"
 
+typedef struct block_header Header;
+typedef struct block_footer Footer;
+
 /**
  * The vmfree() function frees the memory space pointed to by ptr,
  * which must have been returned by a previous call to vmmalloc().
@@ -10,5 +13,43 @@
  */
 void vmfree(void *ptr)
 {
-    // TODO
+    if (ptr == NULL || heapstart == NULL) {
+        return;
+    }
+
+    Header *h = (Header *)((char *)ptr - sizeof(Header));
+
+    if ((h->size_status & VM_BUSY) == 0) {
+        return;
+    }
+
+    Header *start = h;
+    size_t start_prevbusy = h->size_status & VM_PREVBUSY;
+    size_t total = BLKSZ(h);
+
+    if ((h->size_status & VM_PREVBUSY) == 0) {
+        Footer *prev_footer = (Footer *)((char *)h - sizeof(Footer));
+        size_t prev_sz = prev_footer->size;
+        Header *prev_h = (Header *)((char *)h - prev_sz);
+
+        start = prev_h;
+        start_prevbusy = prev_h->size_status & VM_PREVBUSY;
+        total += prev_sz;
+    }
+
+    Header *next = (Header *)((char *)start + total);
+    while (next->size_status != VM_ENDMARK && ((next->size_status & VM_BUSY) == 0)) {
+        total += BLKSZ(next);
+        next = (Header *)((char *)start + total);
+    }
+
+    start->size_status = total | start_prevbusy;
+    start->size_status &= ~VM_BUSY;
+
+    Footer *footer = (Footer *)((char *)start + total - sizeof(Footer));
+    footer->size = total;
+
+    if (next->size_status != VM_ENDMARK) {
+        next->size_status &= ~VM_PREVBUSY;
+    }
 }
